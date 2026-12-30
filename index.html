@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VWAP Desk · NIFTY paper trading</title>
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
+</head><body>
+<header><div class="wrap top">
+<div class="brand"><svg height="34" width="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#46e3bc"/><path d="M6 11l8 15h3L26 8h-5l-5.5 11L11 11zM21 26h5l5-10h-5z" fill="#0f2134"/></svg> VWAP Desk</div>
+<nav><button id="live" class="active"><i data-icon="pulse"></i>Paper trading</button><button id="replay"><i data-icon="history"></i>Replay</button></nav>
+<div class="right"><span id="clock"></span><button id="login"><i data-icon="link"></i><span>Connect FYERS</span></button></div>
+</div></header>
+<main class="wrap">
+<div class="row heading"><div><div class="title"><h1>NIFTY futures</h1><span id="mode">Paper only</span></div>
+<p id="subtitle">5-minute VWAP · Loading session</p></div>
+<div class="right"><select id="day" hidden aria-label="Replay date"></select><button id="help"><i data-icon="book"></i>How it works</button></div></div>
+<div id="error" hidden role="alert"></div>
+<div class="layout">
+<aside class="card">
+<div class="row"><h2><i data-icon="sliders"></i>Strategy</h2><button id="reset" class="link">Reset</button></div>
+<form id="form">
+<fieldset id="fields">
+<label>Playbook<select id="preset">
+<option value="base">First down · 60 / 40</option><option value="a">First down · EOD / 25</option>
+<option value="b">Morning · Both · EOD / 60</option><option value="c">First down · 100 / 40</option>
+<option value="d">First down · 120 / 40</option><option value="e">First down · 150 / 40</option>
+<option value="custom">Custom settings</option></select></label>
+<div class="field">Direction<div class="segment" id="direction"><button type="button">Up</button><button type="button" class="active">Down</button><button type="button">Both</button></div></div>
+<label>Entry rule<select id="rule"><option value="First">First cross of the day</option><option value="Morning">First cross · 09:30–12:00</option><option value="Every">Every cross while flat</option></select></label>
+<label id="cap" hidden>Max trades per day<input type="number" required id="limit" value="1" min="1" max="50"></label>
+<div class="pair"><label>Target <small>(pts)</small><input required type="number" min=".01" max="10000" step=".01" id="target" value="60"></label>
+<label>Stop-loss <small>(pts)</small><input required type="number" min=".01" max="10000" step=".01" id="stop" value="40"></label></div>
+<label class="check"><input id="hold" type="checkbox">Hold to close unless stopped</label>
+<div class="pair"><label>Units<input required type="number" id="units" value="65" min="1" max="100000"></label>
+<label>Cost / trade <small>(₹)</small><input required type="number" id="fee" value="60" min="0" max="100000" step=".01"></label></div>
+<label>Square off <small>(IST)</small><select id="eod"></select></label>
+</fieldset>
+<div class="risk"><span>Loss at stop incl. cost</span><strong id="risk"></strong></div>
+<button id="start" class="main" type="submit">Start bot</button>
+<button id="save" class="link" type="button">Save settings</button>
+</form>
+</aside>
+<section>
+<div id="status" class="card row"><div class="left"><div id="stateIcon"></div><div><h2 id="state">Starting desk</h2><p id="message"></p></div></div><span id="feed"></span></div>
+<div class="card metrics">
+<div><span>Last price</span><strong id="price">—</strong><small id="priceNote">Waiting for feed</small></div>
+<div><span>Session VWAP</span><strong id="vwap">—</strong><small id="gap">5-minute candles</small></div>
+<div><span>Position</span><strong id="position">Flat</strong><small id="count">0 trades today</small></div>
+<div><span>Net P&amp;L</span><strong id="pnl">₹0</strong><small id="cost">After costs</small></div>
+</div>
+<article class="card chart">
+<div class="row"><h2 id="chartTitle">Intraday price</h2><div class="legend"><span>Futures</span><span>VWAP</span></div></div>
+<p id="chartNote"></p><div id="plot"></div>
+<div id="signal"></div>
+</article>
+<article class="card log"><div class="row"><div class="tabs"><button id="today" class="active">Session trades</button><button id="journal">Journal</button></div><button id="export" class="link"><i data-icon="download"></i>Export CSV</button></div>
+<div class="scroll" id="table"></div></article>
+<p class="foot">Simulated futures fills · Keep the bot window running and the PC awake during market hours.</p>
+</section></div></main>
+<dialog id="auth"><div class="row"><h2>Connect FYERS</h2><button class="x" aria-label="Close">×</button></div>
+<p>Sign in with your FYERS data app, then copy the entire redirect address with Ctrl+L and Ctrl+C.</p>
+<a id="openLogin" class="main" target="_blank" rel="noreferrer">Open FYERS sign-in ↗</a>
+<label>Redirect URL<input type="password" autocomplete="off" id="url" placeholder="Paste here with Ctrl+V"></label>
+<div class="row"><button id="paste">Paste URL</button><button id="connect" class="main">Connect</button></div>
+<p id="feedback" role="status"></p></dialog>
+<dialog id="guide"><div class="row"><h2>Daily routine</h2><button class="x" aria-label="Close">×</button></div>
+<p>Connect FYERS each day, choose your settings and press Start bot. You can arm the bot before 09:15 IST. Keep the terminal open. Reopening the dashboard reconnects to the running process.</p>
+<p><b>Entry</b> · Volume-weighted (high + low + close) / 3 resets at 09:15. A closed 5-minute candle crossing VWAP triggers a simulated fill at its close. First cross uses the first signal in either direction. Morning filters its candle start to 09:30–12:00. Signals before start or over 60 seconds late are skipped.</p>
+<p><b>Exits</b> · Sampled last prices can trigger the stop or target. Closed candles catch missed touches, with stop priority on a tie. Square-off uses the close at the selected time. A manual close uses the latest recently fetched quote. Fees apply once per trade. Gaps and slippage are excluded.</p>
+<p><b>Replay</b> · Replays use completed candles from the local FYERS archive. They have their own results and ignore live quote timing. The journal records live paper sessions only.</p>
+<p><b>Recovery</b> · If the terminal closes, reconnect and press Resume to monitor an open position. Prior-day exits are reconciled from completed bars when available.</p></dialog>
+<div id="toast" hidden role="status"></div>
+</body></html>

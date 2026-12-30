@@ -1,0 +1,11 @@
+data/
+__pycache__/
+*.pyc
+*.log
+.env*
+credentials*.json
+*.gz
+*.csv
+*.tmp
+.venv/
+node_modules/
